@@ -1,0 +1,196 @@
+/// Adult Mad Libs engine. Compiles to freestanding wasm32-unknown-unknown and runs natively for tests.
+/// Prompts are improv situations. Templates use {0}..{9} placeholders.
+namespace madlibs
+
+priv const COUNT: u32 = 4
+
+priv fn title_of(i: u32) -> str {
+    match i {
+        0 => "The Blind Date That Needed a Waiver",
+        1 => "The Office Party Has a Dress Code, Allegedly",
+        2 => "The Tinder Date Who Brought a Notebook",
+        _ => "The Breakup Brunch",
+    }
+}
+
+/// Newline-separated improv prompts, one per blank, in blank order {0}..{9}.
+priv fn prompts_of(i: u32) -> str {
+    match i {
+        0 => "Improv: your date's ex climbs out of the restaurant fridge. Give your phrase of angry surprise.\nImprov: you bite into a cheese stick that is lava-hot. Yell the phrase you would say about the hot food.\nImprov: your dessert arrives colder than a landlord's heart. Say the phrase you would use about the cold food.\nImprov: name a dish you would never order on a first date.\nImprov: a body part that is misbehaving under the table.\nImprov: a noise you make when the bill arrives.\nImprov: a job your date is obviously lying about.\nImprov: what you whisper to the waiter to get the check faster.\nImprov: an excuse to leave before dessert.\nImprov: a pet name that should be illegal.\n",
+        1 => "Improv: the printer catches fire during the party. Give your phrase of angry surprise.\nImprov: you bite into a microwave pizza that is still lava-hot. Say your phrase about the hot food.\nImprov: the shrimp ring has been out since 9 a.m. Say your phrase about the cold food.\nImprov: a rumor you would start just to watch the office gossip spread.\nImprov: an object you keep hidden in your desk drawer.\nImprov: the worst thing to say during a performance review.\nImprov: a new HR rule that should exist.\nImprov: a dance move you would use to get a promotion.\nImprov: your boss's new job title, as invented by you.\nImprov: your excuse for missing a deadline.\n",
+        2 => "Improv: your date reads their questions from a notebook. Give a phrase of angry surprise.\nImprov: you bite into a bowl of soup that is scalding hot. Say the phrase you would yell about the hot food.\nImprov: the tiramisu arrives frozen solid in the middle. Say the phrase you would say about the cold food.\nImprov: the first line of your dating profile.\nImprov: a hidden talent that impresses nobody.\nImprov: something you should never say in bed.\nImprov: a food that is embarrassing to order on a date.\nImprov: a nickname for your car.\nImprov: the name of a cocktail you invented at the bar tonight.\nImprov: the place you give as your address when you do not want to be visited.\n",
+        _ => "Improv: your ex slides the engagement ring across the table. Give a phrase of angry surprise.\nImprov: your eggs Benedict is so hot the sauce burns your lip. Say your phrase about the hot food.\nImprov: your pancakes arrive cold enough to be used as a coaster. Say your phrase about the cold food.\nImprov: a gift you would bring to a breakup.\nImprov: the worst place to propose.\nImprov: something your ex says that makes you laugh at the wrong moment.\nImprov: a dish that is best served with revenge.\nImprov: a pet name for someone you are actively dumping.\nImprov: a reason you stayed together one month too long.\nImprov: what you would order at a brunch with your ex.\n",
+    }
+}
+
+priv fn body_of(i: u32) -> str {
+    match i {
+        0 => "Marcus had planned the perfect first date. He picked a restaurant where the bread basket cost more than his rent, and he ordered the {3} because the waiter said it was the chef's specialty. One bite and Marcus shouted, '{1}' The whole room went quiet, including the couple celebrating their anniversary. Then his date, {9}, took one polite bite of dessert and whispered, '{2}' Marcus pretended not to hear. That was when his ex climbed out of the walk-in fridge holding a {4} and a bottle of ketchup. 'Oh, {0}!' Marcus said, loud enough for the {6} at the next table to drop a fork. To break the tension, he told the story he had rehearsed in the mirror, the one about the {8} and the {5}. Nobody laughed except the waiter, who was paid to. When the bill finally came, Marcus said, '{7}' dropped it on the table, and walked out arm in arm with the {6}. The end.",
+        1 => "The annual office party was in full swing. Kevin from accounting had brought his famous three-bean dip, and the shrimp ring had been sitting out since nine in the morning. Jenna, the new hire, tried the shrimp and said, '{2}' Then she tried Kevin's dip and yelled, '{1}' Kevin took both comments as compliments. Somebody suggested a new HR rule: '{6}' Everyone agreed and went back to the dip. Kevin climbed onto the break-room table and announced that he was the company's new {8}. At that exact moment, the printer caught fire, and Kevin screamed, '{0}' the exact phrase the company newsletter would later print with asterisks. The rumor going around was that Kevin had started a {3} in the supply closet, which was false; that was just where he kept his {4}. The boss asked Kevin why the quarterly report was late, and Kevin gave his best excuse: '{9}' The boss just nodded and said, '{5}' Then everyone danced the {7} until security arrived. The party was officially a success. The end.",
+        2 => "My date arrived with a notebook and a list of thirty-seven questions. Question one was '{3}' I answered with a sip of my {8} and asked about their hidden talent. They said, '{4}' I should have left right then. Instead, I ordered the {6}, which is embarrassing enough on its own, and when it arrived it was colder than my ex's goodbye. I said, '{2}' My date wrote that down. Then a plate of garlic bread came out, hot enough to strip paint, and my date bit into it and screamed, '{1}' Everyone in the restaurant turned around, including a guy who looked exactly like my {7}. I decided to change the subject and mentioned where I live, which I always describe as {9}. My date looked up from the notebook and asked, '{5}' I paid the bill, drove off in my {7}, and shouted, '{0}' at the sky. The end.",
+        _ => "We met at the place where we had our first date, which was a mistake, because the eggs Benedict was hotter than the argument we were about to have. I ordered the {9} and brought a peace offering: a {3} wrapped in a paper bag. My ex pushed an envelope across the table and asked, '{7}, can we talk?' I took a bite of the pancakes and said, '{2}' My ex ordered the eggs Benedict, burnt their lip, and yelled, '{1}' The waiter dropped the check, hid behind the coffee machine, and recommended the {6} as a side dish. The waiter was right. I opened the bag and gave my ex the {3}, and my ex actually smiled and said, '{5}' I laughed so hard I snorted my {8}. Then the truth finally came out. I had stayed one month too long because of {8}, and my ex had stayed because of a {4} obsession. I pushed the ring across the table and said, '{0}' loud enough for the whole patio to hear. Then I left, taking my {8} to go. The end.",
+    }
+}
+
+priv fn utf8(bytes: [u8]) -> str {
+    std.text.from_utf8_slice(bytes) ?? ""
+}
+
+priv fn str_of(bytes: Vec<u8>) -> str {
+    std.text.from_utf8_slice(bytes) ?? ""
+}
+
+priv fn line_at(lines: Vec<str>, idx: u32) -> str {
+    match lines.get_view(idx.to_u64()) {
+        .Some(v) => v.trim(),
+        .None => "",
+    }
+}
+
+priv fn push_escaped(mut b: std.bytes.Bytes, s: str) {
+    for i in 0..s.len() {
+        let c = s.byte(i)
+        if c == '&' { b.push_str("&amp;") }
+        else if c == '<' { b.push_str("&lt;") }
+        else if c == '>' { b.push_str("&gt;") }
+        else if c == '"' { b.push_str("&quot;") }
+        else if c == '\'' { b.push_str("&#39;") }
+        else { b.push_byte(c) }
+    }
+}
+
+priv fn emit(mut out: [u8], s: [u8]) -> u32 {
+    let _ = std.slice.copy_bytes(mut out, s)
+    s.len().to_u32()
+}
+
+/// Number of stories in the engine.
+@export("ml_count")
+pub fn ml_count() -> u32 { COUNT }
+
+/// Writes "title\nprompt0\nprompt1\n..." into `out`; returns the full byte length.
+@export("ml_meta")
+pub fn ml_meta(idx: u32, mut out: [u8]) -> u32 {
+    if idx >= COUNT { return 0 }
+    let b = std.bytes.Bytes.new()
+    b.push_str(title_of(idx))
+    b.push_byte('\n')
+    b.push_str(prompts_of(idx))
+    emit(mut out, b)
+}
+
+/// Fills the story `idx` with newline-separated answers. html == 1 wraps answers in <strong>.
+/// Returns the full byte length; if it is larger than out.len(), call again with a bigger buffer.
+@export("ml_fill")
+pub fn ml_fill(idx: u32, inputs: [u8], mut out: [u8], html: u32) -> u32 {
+    if idx >= COUNT { return 0 }
+    let template = body_of(idx)
+    let lines = utf8(inputs).split("\n")
+    let b = std.bytes.Bytes.new()
+    let i: u64 = 0
+    while i < template.len() {
+        if template.byte(i) == '{' {
+            let k_start = i + 1
+            let k = k_start
+            while k < template.len() && k < i + 5 && template.byte(k) != '}' { k += 1 }
+            let closed = k < template.len() && template.byte(k) == '}'
+            let filled = if closed {
+                let num = std.num.parse_u64(template[k_start..k]) ?? 999u64
+                let value = line_at(lines, num.to_u32())
+                if html == 1 { b.push_str("<strong>") }
+                push_escaped(mut b, value)
+                if html == 1 { b.push_str("</strong>") }
+                true
+            } else { false }
+            if filled { i = k + 1 }
+            else { b.push_byte(template.byte(i)); i += 1 }
+        } else {
+            b.push_byte(template.byte(i))
+            i += 1
+        }
+    }
+    emit(mut out, b)
+}
+
+/// Small deterministic picker: maps a seed to a story index.
+@overflow(wrap)
+@export("ml_pick")
+pub fn ml_pick(seed: u32) -> u32 {
+    let x = if seed == 0 { 0x9e3779b9 } else { seed }
+    x ^= x << 13
+    x ^= x >> 17
+    x ^= x << 5
+    (x * 2654435761) % COUNT
+}
+
+test "count and metadata" {
+    assert ml_count() == 4
+    let out = Vec.filled<u8>(4096, 0)
+    let n = ml_meta(0, mut out)
+    let text = str_of(out.slice(0, n.to_u64()))
+    assert text.starts_with("The Blind Date")
+    let lines = text.split("\n")
+    assert lines.len() == 12
+    assert lines[1].contains("phrase of angry surprise")
+    assert lines[2].contains("lava-hot")
+    assert lines[3].contains("cold food")
+}
+
+test "every story asks for angry surprise, hot food and cold food phrases" {
+    let out = Vec.filled<u8>(4096, 0)
+    for i in 0..4u32 {
+        let n = ml_meta(i, mut out)
+        let text = str_of(out.slice(0, n.to_u64()))
+        let lines = text.split("\n")
+        assert lines.len() == 12
+        assert lines[1].contains("phrase of angry surprise")
+        let hot = lines[2].contains("hot food") || lines[2].contains("lava-hot")
+        let cold = lines[3].contains("cold food")
+        assert hot
+        assert cold
+    }
+}
+
+test "fills a story and bolds each answer in html mode" {
+    let inputs = "MY ANGRY PHRASE\nMY HOT PHRASE\nMY COLD PHRASE\nmystery stew\nleft elbow\nsqueak\ntax accountant\ncheck please\nmy cat is on fire\nsugar lips"
+    let out = Vec.filled<u8>(8192, 0)
+    let n = ml_fill(0, inputs, mut out, 1)
+    let html = str_of(out.slice(0, n.to_u64()))
+    assert html.contains("<strong>MY ANGRY PHRASE</strong>")
+    assert html.contains("<strong>MY HOT PHRASE</strong>")
+    assert html.contains("<strong>MY COLD PHRASE</strong>")
+    assert html.contains("<strong>mystery stew</strong>")
+    assert html.contains("<strong>sugar lips</strong>")
+    assert !html.contains("{0}")
+    assert !html.contains("{9}")
+    let plain_n = ml_fill(0, inputs, mut out, 0)
+    let plain = str_of(out.slice(0, plain_n.to_u64()))
+    assert !plain.contains("<strong>")
+    assert plain.contains("sugar lips")
+}
+
+test "escapes html in answers" {
+    let inputs = "<b>ouch</b> & \"more\"\nsecond\nthird\nfourth\nfifth\nsixth\nseventh\neighth\nninth\ntenth"
+    let out = Vec.filled<u8>(8192, 0)
+    let n = ml_fill(1, inputs, mut out, 1)
+    let html = str_of(out.slice(0, n.to_u64()))
+    assert html.contains("<strong>&lt;b&gt;ouch&lt;/b&gt; &amp; &quot;more&quot;</strong>")
+    assert !html.contains("<b>ouch</b>")
+}
+
+test "missing answers become empty bold slots and bad index returns 0" {
+    let out = Vec.filled<u8>(8192, 0)
+    let n = ml_fill(2, "only one", mut out, 1)
+    let html = str_of(out.slice(0, n.to_u64()))
+    assert html.contains("<strong>only one</strong>")
+    assert html.contains("<strong></strong>")
+    assert ml_fill(99, "x", mut out, 1) == 0
+    assert ml_meta(99, mut out) == 0
+}
+
+test "picker stays in range and is deterministic" {
+    for s in 0..50u32 {
+        assert ml_pick(s) < 4
+        assert ml_pick(s) == ml_pick(s)
+    }
+}
