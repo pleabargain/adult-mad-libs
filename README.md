@@ -8,33 +8,54 @@ site hosted on GitHub Pages.
 
 ## How to play
 
-1. Pick a scene, or press **Surprise me**.
+1. Pick a scene, or press **Surprise me** for a random scene. Press **New prompts** to get a new
+   set of improv prompts for the same scene.
 2. Each blank is an improv situation. Answer with the first thing in your head.
 3. Press **Fill in the blanks**. Your words appear in **bold** inside the story.
 4. Press **Read aloud**, or read it yourself with a straight face.
 5. **Save story** keeps it in this browser. **Download .txt** saves a file. The share buttons post to
-   X, Facebook, or your messages app. **More…** opens the device share sheet when the browser has one.
+   X, Facebook, Telegram, or your messages app. **More…** opens the device share sheet when the
+   browser has one.
+6. Use **A−** and **A+** at the top to change the text size. The page remembers your choice.
 
-Every story asks for:
+There are 10 stories. Every story asks for:
 
 - a phrase used to express angry surprise,
 - a phrase for food that is too hot,
 - a phrase for food that is too cold,
 - and seven more improv-situation blanks (nouns, sounds, names, and other odd things).
 
+Each blank also has several prompt variants in the engine. When a scene loads or the prompts are
+reshuffled, the engine picks one variant per blank from a seed, so the prompts change between
+rounds.
+
 ## How it works
 
 | File | Part |
 | --- | --- |
-| `madlibs.blood` | The engine: story titles, blank prompts, story templates, seed picker, blank filling, HTML escaping, bold markup. Has 6 native tests. |
-| `madlibs.wasm` | The built engine. About 52 KB. Exports `ml_count`, `ml_meta`, `ml_fill`, `ml_pick`. No host imports. |
-| `index.html`, `style.css`, `app.js` | The page: input form, read-aloud, saving in `localStorage`, `.txt` download, share links. |
+| `madlibs.blood` | The engine: 10 story titles, improv prompts with variants, story templates, seed picker, blank filling, HTML escaping, bold markup. Has 7 native tests. |
+| `madlibs.wasm` | The built engine. About 80 KB. Exports `ml_count`, `ml_meta`, `ml_prompts`, `ml_fill`, `ml_pick`. No host imports. |
+| `index.html`, `style.css`, `app.js` | The page: input form, text size control, read-aloud, saving in `localStorage`, `.txt` download, share links (X, Facebook, Telegram, SMS, device share). |
 | `tools/smoke.mjs` | Node check that loads `madlibs.wasm` and calls every export. |
 | `package.blood` | Blood package file. `ffi.symbols` lists the `ml_*` exports. |
 
 The page calls `blood_alloc` to get a buffer in WebAssembly memory, passes the answers as UTF-8
 with a newline between each one, and reads the returned text back. The engine escapes `& < > " '`
 before it adds `<strong>` tags, so HTML typed into a blank shows as text, not markup.
+
+`ml_meta` returns the default prompt for each blank. `ml_prompts(idx, seed, out)` returns the same
+title and blank count, with a seed-chosen variant for each prompt. The page picks a fresh random
+seed when you load a scene, press **Surprise me**, or press **New prompts**.
+
+## Layout and text size
+
+The layout uses relative units and fluid grids, so the page fits narrow screens without sideways
+scrolling:
+
+- prompt cards stack in one column on phones, and long words wrap inside the story and labels,
+- buttons stretch across the panel on small screens,
+- the base text size is set on the page root, and **A−** / **A+** change it from 14 px to 26 px.
+  The choice is stored in `localStorage` under `adult-madlibs-fontsize-v1`.
 
 ## Rebuild
 
