@@ -1,0 +1,5 @@
+Package {
+    name: "madlibs"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["ml_*"] }
+}
