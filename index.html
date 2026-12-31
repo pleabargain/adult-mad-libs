@@ -1,1 +1,67 @@
-placeholder
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adults Only Mad Libs — Improv Edition</title>
+  <meta name="description" content="An adult Mad Libs game with improv-situation prompts. Fill the blanks in WebAssembly, read it out loud, save it, or share it.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <p class="kicker">Improv edition · 18+</p>
+    <h1>Adults Only Mad Libs</h1>
+    <p class="sub">Every blank is an improv situation. Say the first thing in your head. The <strong>bold</strong> bits are yours.</p>
+  </header>
+
+  <main>
+    <section class="panel" id="setup">
+      <div class="story-bar">
+        <label for="story-select">Pick a scene</label>
+        <select id="story-select" disabled></select>
+        <button id="surprise" type="button" class="btn ghost">Surprise me</button>
+      </div>
+      <p class="status" id="status">Loading the WebAssembly engine…</p>
+      <form id="prompt-form" autocomplete="off">
+        <div id="prompts" class="prompts"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn primary" id="generate" disabled>Fill in the blanks</button>
+          <button type="button" class="btn ghost" id="clear">Clear answers</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel" id="result" hidden>
+      <h2 id="story-title">Your story</h2>
+      <article id="story-output" class="story" aria-live="polite"></article>
+      <div class="actions">
+        <button type="button" class="btn primary" id="speak">Read aloud</button>
+        <button type="button" class="btn" id="save">Save story</button>
+        <button type="button" class="btn" id="download">Download .txt</button>
+        <button type="button" class="btn" id="copy">Copy text</button>
+      </div>
+      <div class="actions share">
+        <span class="share-label">Share:</span>
+        <a class="btn share-btn" id="share-x" target="_blank" rel="noopener">X</a>
+        <a class="btn share-btn" id="share-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="btn share-btn" id="share-sms">Text it</a>
+        <button type="button" class="btn share-btn" id="share-native" hidden>More…</button>
+      </div>
+      <p class="status" id="share-status" role="status"></p>
+    </section>
+
+    <section class="panel" id="saved-panel">
+      <h2>Saved stories</h2>
+      <p class="status" id="saved-empty">Nothing saved yet. Fill a story and press “Save story”. Saved stories stay in this browser.</p>
+      <ul id="saved-list" class="saved-list"></ul>
+    </section>
+  </main>
+
+  <footer>
+    <p>Story logic runs on your device in WebAssembly, written in <a href="https://github.com/anomalyco/blood" rel="noopener">Blood</a>. No server, no account. Answers never leave your browser unless you share them.</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
