@@ -1,25 +1,39 @@
 /// Adult Mad Libs engine. Compiles to freestanding wasm32-unknown-unknown and runs natively for tests.
 /// Prompts are improv situations. Templates use {0}..{9} placeholders.
+/// Each prompt line holds one or more variants separated by " | "; the first one is the default.
 namespace madlibs
 
-priv const COUNT: u32 = 4
+priv const COUNT: u32 = 10
 
 priv fn title_of(i: u32) -> str {
     match i {
         0 => "The Blind Date That Needed a Waiver",
         1 => "The Office Party Has a Dress Code, Allegedly",
         2 => "The Tinder Date Who Brought a Notebook",
-        _ => "The Breakup Brunch",
+        3 => "The Breakup Brunch",
+        4 => "Karaoke Night Confession",
+        5 => "The Camping Trip From Hell",
+        6 => "The Job Interview Inside an Escape Room",
+        7 => "The Wedding Plus-One With No Filter",
+        8 => "The Dentist Waiting Room Has No Mercy",
+        _ => "The Haunted AirBnB Has Good Reviews",
     }
 }
 
 /// Newline-separated improv prompts, one per blank, in blank order {0}..{9}.
+/// Variants for the same blank are separated by " | ".
 priv fn prompts_of(i: u32) -> str {
     match i {
-        0 => "Improv: your date's ex climbs out of the restaurant fridge. Give your phrase of angry surprise.\nImprov: you bite into a cheese stick that is lava-hot. Yell the phrase you would say about the hot food.\nImprov: your dessert arrives colder than a landlord's heart. Say the phrase you would use about the cold food.\nImprov: name a dish you would never order on a first date.\nImprov: a body part that is misbehaving under the table.\nImprov: a noise you make when the bill arrives.\nImprov: a job your date is obviously lying about.\nImprov: what you whisper to the waiter to get the check faster.\nImprov: an excuse to leave before dessert.\nImprov: a pet name that should be illegal.\n",
-        1 => "Improv: the printer catches fire during the party. Give your phrase of angry surprise.\nImprov: you bite into a microwave pizza that is still lava-hot. Say your phrase about the hot food.\nImprov: the shrimp ring has been out since 9 a.m. Say your phrase about the cold food.\nImprov: a rumor you would start just to watch the office gossip spread.\nImprov: an object you keep hidden in your desk drawer.\nImprov: the worst thing to say during a performance review.\nImprov: a new HR rule that should exist.\nImprov: a dance move you would use to get a promotion.\nImprov: your boss's new job title, as invented by you.\nImprov: your excuse for missing a deadline.\n",
-        2 => "Improv: your date reads their questions from a notebook. Give a phrase of angry surprise.\nImprov: you bite into a bowl of soup that is scalding hot. Say the phrase you would yell about the hot food.\nImprov: the tiramisu arrives frozen solid in the middle. Say the phrase you would say about the cold food.\nImprov: the first line of your dating profile.\nImprov: a hidden talent that impresses nobody.\nImprov: something you should never say in bed.\nImprov: a food that is embarrassing to order on a date.\nImprov: a nickname for your car.\nImprov: the name of a cocktail you invented at the bar tonight.\nImprov: the place you give as your address when you do not want to be visited.\n",
-        _ => "Improv: your ex slides the engagement ring across the table. Give a phrase of angry surprise.\nImprov: your eggs Benedict is so hot the sauce burns your lip. Say your phrase about the hot food.\nImprov: your pancakes arrive cold enough to be used as a coaster. Say your phrase about the cold food.\nImprov: a gift you would bring to a breakup.\nImprov: the worst place to propose.\nImprov: something your ex says that makes you laugh at the wrong moment.\nImprov: a dish that is best served with revenge.\nImprov: a pet name for someone you are actively dumping.\nImprov: a reason you stayed together one month too long.\nImprov: what you would order at a brunch with your ex.\n",
+        0 => "Improv: your date's ex climbs out of the restaurant fridge. Give your phrase of angry surprise. | Improv: the waiter drops the whole cake on your date's lap. Give your phrase of angry surprise. | Improv: your date's phone lights up with a message from 'my wife'. Give your phrase of angry surprise.\nImprov: you bite into a cheese stick that is lava-hot. Yell the phrase you would say about the hot food. | Improv: you bite into garlic bread so hot it strips paint. Say your phrase about the hot food. | Improv: your soup is hot enough to melt the spoon. Say the phrase you would use about the hot food.\nImprov: your dessert arrives colder than a landlord's heart. Say the phrase you would use about the cold food. | Improv: the cheese plate is sweating like it just ran a marathon. Say the phrase you would use about the cold food. | Improv: your coffee is cold enough to skate on. Say the phrase you would use about the cold food.\nImprov: name a dish you would never order on a first date. | Improv: name a food you would never admit to eating alone. | Improv: name a dish that sounds like a dare.\nImprov: a body part that is misbehaving under the table. | Improv: an object that should never be in a restaurant fridge. | Improv: something a person can hold in one hand that is not a phone.\nImprov: a noise you make when the bill arrives. | Improv: a sound that clears a restaurant. | Improv: a noise your stomach makes during a quiet moment.\nImprov: a job your date is obviously lying about. | Improv: a job title that sounds completely fake. | Improv: a job you would never brag about on a date.\nImprov: what you whisper to the waiter to get the check faster. | Improv: the first thing you say when the bill lands on the table. | Improv: a short phrase that makes waiters move faster.\nImprov: an excuse to leave before dessert. | Improv: a reason to fake a phone emergency. | Improv: a terrible reason to end a date early.\nImprov: a pet name that should be illegal. | Improv: the worst nickname for a partner. | Improv: a nickname that gets you blocked.\n",
+        1 => "Improv: the printer catches fire during the party. Give your phrase of angry surprise. | Improv: the boss announces a mandatory unpaid meeting at 4:59 p.m. Give your phrase of angry surprise. | Improv: someone microwaves fish in the break room and blames you. Give your phrase of angry surprise.\nImprov: you bite into a microwave pizza that is still lava-hot. Say your phrase about the hot food. | Improv: the nacho cheese is hotter than the fire alarm. Say your phrase about the hot food. | Improv: the mini quiches are hot enough to strip wallpaper. Say your phrase about the hot food.\nImprov: the shrimp ring has been out since 9 a.m. Say your phrase about the cold food. | Improv: the three-bean dip is cold enough to be a science experiment. Say your phrase about the cold food. | Improv: the birthday cake was evidently thawed in a fridge from 2019. Say your phrase about the cold food.\nImprov: a rumor you would start just to watch the office gossip spread. | Improv: a rumor that would get the whole office whispering by lunch. | Improv: a secret you would leak at the water cooler.\nImprov: an object you keep hidden in your desk drawer. | Improv: something a coworker should never find in your desk. | Improv: a thing you have definitely borrowed from the office fridge.\nImprov: the worst thing to say during a performance review. | Improv: a sentence that ends a career on the spot. | Improv: the worst possible answer to 'where do you see yourself in five years?'\nImprov: a new HR rule that should exist. | Improv: a rule HR would write after this party. | Improv: a policy that would make the office safer and funnier.\nImprov: a dance move you would use to get a promotion. | Improv: a move you would try at the office party to impress the boss. | Improv: a dance that should never happen near a copier.\nImprov: your boss's new job title, as invented by you. | Improv: a title that makes your boss sound way too important. | Improv: a job title that fits on a badge and nowhere else.\nImprov: your excuse for missing a deadline. | Improv: the reason you would give for a late report. | Improv: a deadline excuse that almost sounds true.\n",
+        2 => "Improv: your date reads their questions from a notebook. Give a phrase of angry surprise. | Improv: your date asks if you are 'real or a bot' twice. Give a phrase of angry surprise. | Improv: your date brings a printed list of references. Give a phrase of angry surprise.\nImprov: you bite into a bowl of soup that is scalding hot. Say the phrase you would yell about the hot food. | Improv: the garlic bread arrives hot enough to burn a hole in the table. Say your phrase about the hot food. | Improv: your curry has the heat of a small sun. Say your phrase about the hot food.\nImprov: the tiramisu arrives frozen solid in the middle. Say the phrase you would say about the cold food. | Improv: the bruschetta is colder than an ignored text. Say the phrase you would say about the cold food. | Improv: the calzone is cold enough to use as an ice pack. Say the phrase you would say about the cold food.\nImprov: the first line of your dating profile. | Improv: the worst opening line you could use right now. | Improv: a terrible way to introduce yourself on a date.\nImprov: a hidden talent that impresses nobody. | Improv: a useless skill you could do on the spot. | Improv: a party trick that makes people back away.\nImprov: something you should never say in bed. | Improv: the worst thing to whisper during a romantic moment. | Improv: a sentence that kills the mood instantly.\nImprov: a food that is embarrassing to order on a date. | Improv: a menu item you would never say out loud. | Improv: a food you would be ashamed to eat with a fork.\nImprov: a nickname for your car. | Improv: a name for a very old car. | Improv: what you call a vehicle you are embarrassed to drive.\nImprov: the name of a cocktail you invented at the bar tonight. | Improv: a drink name that sounds like a bad decision. | Improv: a cocktail that would get you banned from the bar.\nImprov: the place you give as your address when you do not want to be visited. | Improv: a fake address for someone who asks too many questions. | Improv: where you tell people you live when you want to be left alone.\n",
+        3 => "Improv: your ex slides the engagement ring across the table. Give a phrase of angry surprise. | Improv: your ex shows up with a new partner and a shared dessert. Give a phrase of angry surprise. | Improv: your ex says 'we need to talk' while holding a ring box. Give a phrase of angry surprise.\nImprov: your eggs Benedict is so hot the sauce burns your lip. Say your phrase about the hot food. | Improv: the hot sauce is somehow hotter than the argument. Say your phrase about the hot food. | Improv: the skillet squeals onto the table hot enough to singe your hand. Say your phrase about the hot food.\nImprov: your pancakes arrive cold enough to be used as a coaster. Say your phrase about the cold food. | Improv: the fruit bowl is somehow colder than your ex's goodbye. Say your phrase about the cold food. | Improv: the butter will not melt on your toast because the toast is frozen. Say your phrase about the cold food.\nImprov: a gift you would bring to a breakup. | Improv: a parting gift for someone you are dumping. | Improv: something you would hand an ex across the table.\nImprov: a weird obsession your ex would not let go of. | Improv: a hobby you would never want to hear about again. | Improv: a collection that is a red flag.\nImprov: something your ex says that makes you laugh at the wrong moment. | Improv: a line that makes you laugh straight into your mimosa. | Improv: the funniest thing an ex could say with a straight face.\nImprov: a dish that is best served with revenge. | Improv: a side dish for a breakup. | Improv: a menu item that goes well with a lawsuit.\nImprov: a pet name for someone you are actively dumping. | Improv: a nickname you would use to soften bad news. | Improv: what you call an ex when you are pretending to be nice.\nImprov: a reason you stayed together one month too long. | Improv: the real reason it lasted way too long. | Improv: a terrible reason to keep dating someone.\nImprov: what you would order at a brunch with your ex. | Improv: a dish you would eat while making someone cry. | Improv: the brunch order of a petty person.\n",
+        4 => "Improv: the DJ plays your ex's favorite song and dedicates it to you. Give your phrase of angry surprise. | Improv: the karaoke machine eats your song and charges you twice. Give your phrase of angry surprise. | Improv: a stranger grabs the mic from your hand mid-chorus. Give your phrase of angry surprise.\nImprov: you bite into a bar pretzel that is molten hot. Say your phrase about the hot food. | Improv: the mozzarella sticks are hot enough to brand your tongue. Say your phrase about the hot food. | Improv: the nachos arrive hot enough to burn the table. Say your phrase about the hot food.\nImprov: the cheese sauce has gone cold and rubbery. Say your phrase about the cold food. | Improv: the birthday cake from the bar's cooler is frozen in the middle. Say your phrase about the cold food. | Improv: the wings arrive colder than the beer. Say your phrase about the cold food.\nImprov: a song you would never sing in public. | Improv: the worst song to pick at karaoke. | Improv: a song you sing only in the shower.\nImprov: a dramatic thing to shout before the chorus. | Improv: the worst thing to yell into a microphone. | Improv: a phrase that would make the whole bar turn around.\nImprov: the worst opening act for a karaoke night. | Improv: the worst backup singers for a karaoke night. | Improv: the worst person to bring on stage at karaoke.\nImprov: the worst possible karaoke stage name. | Improv: a stage name that sounds like a warning. | Improv: a name you would put on a karaoke sign-up sheet.\nImprov: a reason to dedicate a song to a stranger. | Improv: the worst dedication to make before singing. | Improv: a message you would leave for your ex over the mic.\nImprov: a drink you would order to survive the night. | Improv: the name of a terrible bar shot. | Improv: a drink that tastes like regret.\nImprov: the worst thing to find in the karaoke booth. | Improv: something you should never bring into a karaoke booth. | Improv: a thing you would leave behind in a karaoke booth.\n",
+        5 => "Improv: a raccoon unzips your tent and takes your snacks. Give your phrase of angry surprise. | Improv: a bear walks into your campsite and eats your cooler. Give your phrase of angry surprise. | Improv: the camp ranger tells you the site was double booked with a marching band. Give your phrase of angry surprise.\nImprov: you bite into a campfire hot dog that is pure lava. Say your phrase about the hot food. | Improv: the foil packet of beans is hot enough to weld to your fingers. Say your phrase about the hot food. | Improv: your marshmallow catches fire and drops on your knee. Say your phrase about the hot food.\nImprov: the beans have gone cold and you can see your breath. Say your phrase about the cold food. | Improv: the butter will not melt on your pancake because it froze overnight. Say your phrase about the cold food. | Improv: the canteen water is colder than the river. Say your phrase about the cold food.\nImprov: an item you forgot to pack. | Improv: the most useless thing to bring camping. | Improv: a thing you would forget on purpose.\nImprov: the weirdest sound to hear in the woods at night. | Improv: a noise that should never come from a bush. | Improv: the last sound you want to hear outside your tent.\nImprov: the worst thing to use as a pillow. | Improv: the worst thing to sleep on in a tent. | Improv: an item that makes a terrible camping pillow.\nImprov: a fake name to give the camp ranger. | Improv: the worst thing to sign in the guest book. | Improv: a name you would use at a campfire.\nImprov: the worst campfire song to sing. | Improv: a song that would scare the wildlife. | Improv: a terrible thing to sing around a campfire.\nImprov: an excuse for why you have no firewood. | Improv: a terrible excuse for getting lost on a hike. | Improv: a reason you are covered in mud.\nImprov: the worst thing to find inside your sleeping bag. | Improv: something you would never want in your tent. | Improv: a thing that should stay outside the tent.\n",
+        6 => "Improv: the escape room door locks and the interviewer says the interview has a time limit. Give your phrase of angry surprise. | Improv: the interviewer reveals the job is actually a scavenger hunt. Give your phrase of angry surprise. | Improv: a clue falls out of the interviewer's sleeve. Give your phrase of angry surprise.\nImprov: you bite into a welcome muffin that came out of a volcano. Say your phrase about the hot food. | Improv: the complimentary coffee is hot enough to dissolve the cup. Say your phrase about the hot food. | Improv: the pizza they ordered for lunch is still bubbling and burns the roof of your mouth. Say your phrase about the hot food.\nImprov: the welcome smoothie is frozen solid. Say your phrase about the cold food. | Improv: the donuts in the break room have been cold since Tuesday. Say your phrase about the cold food. | Improv: your sandwich was clearly made during the last ice age. Say your phrase about the cold food.\nImprov: a hidden object you would find in an escape room. | Improv: the weirdest thing to hide in a desk. | Improv: an item that would make a terrible clue.\nImprov: a fake clue to throw the interviewer off. | Improv: the worst hint to find on a wall. | Improv: something that should never be written in code.\nImprov: a password nobody would ever guess. | Improv: the worst possible password for a secret door. | Improv: a combination that should not open anything.\nImprov: a skill that is useless in every job. | Improv: a talent that sounds impressive only in an escape room. | Improv: something you would list under special skills that impresses no one.\nImprov: a job title for a made-up department. | Improv: the name of a department that should not exist. | Improv: a team you would invent to avoid work.\nImprov: the worst reason to hire someone. | Improv: the best reason to hire you, according to you. | Improv: a question you should never ask an interviewer.\nImprov: the worst thing to say when the timer runs out. | Improv: the last thing you would say before failing the interview. | Improv: a sentence that guarantees you will not get the job.\n",
+        7 => "Improv: the bride reads your old group chat from the microphone. Give your phrase of angry surprise. | Improv: your ex's mother asks when you are getting married. Give your phrase of angry surprise. | Improv: the groom's brother proposes to his date during the speeches. Give your phrase of angry surprise.\nImprov: you bite into a mini quiche that just left the oven. Say your phrase about the hot food. | Improv: the buffet chafing dish is hotter than the dance floor. Say your phrase about the hot food. | Improv: the chocolate fountain has turned into boiling lava. Say your phrase about the hot food.\nImprov: the salad is somehow colder than the wedding vows. Say your phrase about the cold food. | Improv: the ice cream bar has frozen into a solid brick. Say your phrase about the cold food. | Improv: the chicken satay went cold during the two-hour toast. Say your phrase about the cold food.\nImprov: a terrible wedding gift for a couple you barely know. | Improv: the worst gift to bring to a wedding. | Improv: a present that would get you uninvited.\nImprov: a dance move that should be banned at weddings. | Improv: the worst move to try at a wedding reception. | Improv: a dance that clears the floor.\nImprov: the worst toast to give at a wedding. | Improv: the opening line of a speech that ruins the reception. | Improv: something you should never say with a microphone at a wedding.\nImprov: a name for the couple's first dance song. | Improv: the worst song for a first dance. | Improv: a song that should never be played at a wedding.\nImprov: the worst bouquet to catch. | Improv: something no one should throw at a wedding. | Improv: a thing you should never throw at a bride.\nImprov: the worst person to get stuck next to at the reception. | Improv: a relative you would avoid at a wedding. | Improv: the guest nobody invited.\nImprov: a wedding hashtag that should be illegal. | Improv: the worst hashtag for a wedding photo. | Improv: a hashtag that would ruin the wedding album.\n",
+        8 => "Improv: the dentist calls your name three times and you are stuck filling out a form. Give your phrase of angry surprise. | Improv: the bill arrives before the dentist does. Give your phrase of angry surprise. | Improv: the hygienist says 'we may need to call your insurance' with a worried face. Give your phrase of angry surprise.\nImprov: the dentist warms your coffee in a machine that makes it nuclear. Say your phrase about the hot food. | Improv: you bite into a waiting-room granola bar that crumbles like hot gravel. Say your phrase about the hot food. | Improv: the complimentary tea is hot enough to sterilize instruments. Say your phrase about the hot food.\nImprov: the waiting-room water cooler is colder than outer space. Say your phrase about the cold food. | Improv: the yogurt in the fridge has frozen into a block. Say your phrase about the cold food. | Improv: your smoothie is so cold it hurts your teeth, which is why you are here. Say your phrase about the cold food.\nImprov: a magazine you would never admit to reading in a waiting room. | Improv: a terrible name for a dentist's office. | Improv: the worst magazine to leave in a waiting room.\nImprov: the worst thing to hear from behind a dentist's door. | Improv: a sound that should never come from a dental chair. | Improv: the worst noise to hear in a dentist's office.\nImprov: a talent a dentist should not have. | Improv: the worst hobby for a person with a drill. | Improv: a skill that should not be listed on a dentist's wall.\nImprov: the worst possible dental X-ray result. | Improv: a strange thing to find in your X-ray. | Improv: the worst thing a dentist could find in your mouth.\nImprov: a fake excuse to skip flossing. | Improv: the worst reason for not flossing. | Improv: a lie you would tell your dentist.\nImprov: a flavor of toothpaste that should be illegal. | Improv: the worst possible toothpaste flavor. | Improv: a toothpaste that tastes like a mistake.\nImprov: the worst thing to say while the dentist is holding a drill. | Improv: something you should never say to a dentist. | Improv: the last thing you would say before the drill starts.\n",
+        _ => "Improv: the front door slams shut by itself and the host texts 'good luck'. Give your phrase of angry surprise. | Improv: a ghost appears and asks for the wifi password. Give your phrase of angry surprise. | Improv: the host tells you the last guest left in a hurry and never came back for their shoes. Give your phrase of angry surprise.\nImprov: you bite into a welcome cookie that came out of a haunted oven. Say your phrase about the hot food. | Improv: the microwave ramen is so hot it melts the fork. Say your phrase about the hot food. | Improv: the kettle whistles and shoots steam hot enough to peel paint. Say your phrase about the hot food.\nImprov: the milk in the fridge is so cold it has ice in it. Say your phrase about the cold food. | Improv: the leftover pizza is frozen solid and has a bite mark in it. Say your phrase about the cold food. | Improv: the smoothie in the freezer is frozen harder than the ghost's heart. Say your phrase about the cold food.\nImprov: the most suspicious thing to find in a rental kitchen. | Improv: an object that should not be in a rental. | Improv: something a guest should never leave behind.\nImprov: a weird thing to see painted on a bedroom wall. | Improv: a message that should not be written on a mirror. | Improv: something frightening to find on a wall.\nImprov: the worst thing to hear in a dark hallway. | Improv: a sound that would make you hide under the bed. | Improv: the last sound you would want to hear at 3 a.m.\nImprov: the name of a ghost that sounds suspiciously friendly. | Improv: a name a ghost would use on a dating app. | Improv: the worst name for a haunted house.\nImprov: the worst thing to find under the bed. | Improv: something you should never look at under a bed. | Improv: a thing that makes you leave the rental early.\nImprov: a fake excuse to break the lease. | Improv: the worst excuse for a refund from the host. | Improv: a reason you would give for leaving at midnight.\nImprov: the first thing you would say to a ghost. | Improv: the worst thing to say to a ghost. | Improv: a sentence that would offend a ghost.\n",
     }
 }
 
@@ -28,7 +42,13 @@ priv fn body_of(i: u32) -> str {
         0 => "Marcus had planned the perfect first date. He picked a restaurant where the bread basket cost more than his rent, and he ordered the {3} because the waiter said it was the chef's specialty. One bite and Marcus shouted, '{1}' The whole room went quiet, including the couple celebrating their anniversary. Then his date, {9}, took one polite bite of dessert and whispered, '{2}' Marcus pretended not to hear. That was when his ex climbed out of the walk-in fridge holding a {4} and a bottle of ketchup. 'Oh, {0}!' Marcus said, loud enough for the {6} at the next table to drop a fork. To break the tension, he told the story he had rehearsed in the mirror, the one about the {8} and the {5}. Nobody laughed except the waiter, who was paid to. When the bill finally came, Marcus said, '{7}' dropped it on the table, and walked out arm in arm with the {6}. The end.",
         1 => "The annual office party was in full swing. Kevin from accounting had brought his famous three-bean dip, and the shrimp ring had been sitting out since nine in the morning. Jenna, the new hire, tried the shrimp and said, '{2}' Then she tried Kevin's dip and yelled, '{1}' Kevin took both comments as compliments. Somebody suggested a new HR rule: '{6}' Everyone agreed and went back to the dip. Kevin climbed onto the break-room table and announced that he was the company's new {8}. At that exact moment, the printer caught fire, and Kevin screamed, '{0}' the exact phrase the company newsletter would later print with asterisks. The rumor going around was that Kevin had started a {3} in the supply closet, which was false; that was just where he kept his {4}. The boss asked Kevin why the quarterly report was late, and Kevin gave his best excuse: '{9}' The boss just nodded and said, '{5}' Then everyone danced the {7} until security arrived. The party was officially a success. The end.",
         2 => "My date arrived with a notebook and a list of thirty-seven questions. Question one was '{3}' I answered with a sip of my {8} and asked about their hidden talent. They said, '{4}' I should have left right then. Instead, I ordered the {6}, which is embarrassing enough on its own, and when it arrived it was colder than my ex's goodbye. I said, '{2}' My date wrote that down. Then a plate of garlic bread came out, hot enough to strip paint, and my date bit into it and screamed, '{1}' Everyone in the restaurant turned around, including a guy who looked exactly like my {7}. I decided to change the subject and mentioned where I live, which I always describe as {9}. My date looked up from the notebook and asked, '{5}' I paid the bill, drove off in my {7}, and shouted, '{0}' at the sky. The end.",
-        _ => "We met at the place where we had our first date, which was a mistake, because the eggs Benedict was hotter than the argument we were about to have. I ordered the {9} and brought a peace offering: a {3} wrapped in a paper bag. My ex pushed an envelope across the table and asked, '{7}, can we talk?' I took a bite of the pancakes and said, '{2}' My ex ordered the eggs Benedict, burnt their lip, and yelled, '{1}' The waiter dropped the check, hid behind the coffee machine, and recommended the {6} as a side dish. The waiter was right. I opened the bag and gave my ex the {3}, and my ex actually smiled and said, '{5}' I laughed so hard I snorted my {8}. Then the truth finally came out. I had stayed one month too long because of {8}, and my ex had stayed because of a {4} obsession. I pushed the ring across the table and said, '{0}' loud enough for the whole patio to hear. Then I left, taking my {8} to go. The end.",
+        3 => "We met at the place where we had our first date, which was a mistake, because the eggs Benedict was hotter than the argument we were about to have. I ordered the {9} and brought a peace offering: a {3} wrapped in a paper bag. My ex pushed an envelope across the table and asked, '{7}, can we talk?' I took a bite of the pancakes and said, '{2}' My ex ordered the eggs Benedict, burnt their lip, and yelled, '{1}' The waiter dropped the check, hid behind the coffee machine, and recommended the {6} as a side dish. The waiter was right. I opened the bag and gave my ex the {3}, and my ex actually smiled and said, '{5}' I laughed so hard I snorted my {8}. Then the truth finally came out. I had stayed one month too long because of {8}, and my ex had stayed because of a {4} obsession. I pushed the ring across the table and said, '{0}' loud enough for the whole patio to hear. Then I left, taking my {8} to go. The end.",
+        4 => "Friday night at the karaoke bar, I signed up to sing the {3}, which was my first mistake. I took one bite of the bar pretzel and yelled, '{1}' because the cheese inside was a small volcano. My friends did not look up. They were too busy examining the {9} they had found in the karaoke booth. Then the cheese sauce went cold and rubbery, and I announced, '{2}' to nobody in particular. I ordered the {8} to calm my nerves. It did not calm my nerves. When my name was called, I grabbed the microphone and shouted, '{4}' before the music even started. The host introduced me as {6}, which is not the name I gave. Halfway through the chorus, I dedicated the song to {7}, and the entire bar went silent except for one man who spilled his beer. Then the opening act turned out to be {5}, and they were worse than me. I looked at the crowd and said, '{0}' loud enough to be heard over the speaker. The DJ cut the music. Everyone clapped anyway. The end.",
+        5 => "Camping was supposed to be relaxing. I packed everything except the one thing that mattered: the {3}. By the time we reached the site it was dark, and I found the {9} waiting inside my sleeping bag. I did not ask how it got there. I speared a hot dog over the fire, bit into it, and screamed, '{1}' because it was somehow lava in the middle and raw on the outside. Then the beans I had been heating for an hour turned out cold, and I whispered, '{2}' into the dark. My friend asked why I had not brought any firewood, and I gave the best excuse I had: '{8}' Then something in the bushes made the sound of {4}, and we both stopped talking. To keep calm, I sang {7}, which did not help. I tried to sleep on a {5} and failed. At sunrise the camp ranger walked over and asked my name, and I said, '{6}' because I did not trust this man. That was when a raccoon unzipped the tent and took the last of the snacks, and I said, '{0}' so loud the whole campground woke up. We left before lunch. The end.",
+        6 => "The interview started well. The recruiter handed me a welcome muffin, and I bit into it and yelled, '{1}' because the center was pure magma. She smiled and said the real interview would take place inside the escape room. I had only one hour. I looked around and the first thing I noticed was the {3} hidden inside the desk. Then the door clicked shut. I said, '{0}' and she wrote something down on a clipboard. She handed me a welcome smoothie that was frozen solid, and I muttered, '{2}' She ignored me. The first lock needed a password, so I tried '{5}' and, to my horror, it worked. Inside the drawer there was a {4} and a note that said find the {8} department. I told her my greatest skill was {6}, and she actually looked impressed. Then she asked why I wanted the job, and I said, '{7}' When the timer had ten seconds left, I panicked and announced, '{9}' The lock opened anyway. I got the job. I am still not sure what the job is. The end.",
+        7 => "My plus-one cancelled, so I went to the wedding alone, which meant I was seated at the table with {8}. I brought a gift: {3}, which I hid under the table. The best man gave a toast that started with, '{5}' and the room gasped. Then the mini quiches came out of the kitchen, and I bit into one and yelled, '{1}' because my mouth was suddenly on fire. I tried to cool down with the salad, which was cold enough to give me a headache, and I said, '{2}' to the table. The couple's first dance was to a song called {6}, and it was not a good choice. Someone convinced me to dance, so I did the {4}, and the floor cleared in seconds. Then the bride threw her bouquet so hard it turned into a {7}, and I caught it by accident. I took out my phone and posted a photo with the hashtag {9}, which got me a dirty look from the groom's mother. Right after that, the bride grabbed the microphone and read out our old group chat, and I shouted, '{0}' Her grandmother laughed. I was invited back for the next wedding. The end.",
+        8 => "I had a cavity and a Monday morning appointment. In the waiting room, I picked up a magazine called {3}, which I would never admit to reading. I tried the complimentary tea, which was hot enough to sterilize the dentist's tools, and I whispered, '{1}' Then I tried the water cooler, which was colder than outer space, and I said, '{2}' The dentist finally called my name, and I said, '{0}' loud enough for the whole waiting room to hear. She asked how often I flossed, and I gave my standard excuse: '{7}' She did not believe me. She held up my X-ray, and the first thing she pointed at was the {6}. Then she offered me a choice of toothpaste flavors, and I picked {8}, which I immediately regretted. From behind the door I heard the sound of {4}, and I decided not to ask questions. It turned out the dentist's secret talent was {5}, which I found out the hard way. She picked up the drill, and I said, '{9}' Then I closed my eyes and thought about my next appointment, which I have not made. The end.",
+        _ => "The listing said cozy with character, which in this case meant haunted. I found the {3} in the kitchen before I even put my bag down. I tried a welcome cookie from the oven and yelled, '{1}' because it was hot enough to melt the countertop. So I poured a glass of milk, which was so cold it had ice in it, and said, '{2}' to the empty room. Then the front door slammed shut all by itself, and I said, '{0}' A voice from the hallway whispered my name, and I heard the sound of {5}. On the bedroom wall someone had painted the words {4}. I picked up a notebook from the desk, and it was signed by a ghost named {6}. Under the bed I found a {7}, and I decided I had seen enough. At midnight I called the host and gave the first excuse that came to mind: '{8}' He laughed and hung up. Then a cold spot appeared in the corner of the room, and I said, '{9}' The ghost turned out to be friendly. We watched a movie together. I left a five-star review. The end.",
     }
 }
 
@@ -45,6 +65,24 @@ priv fn line_at(lines: Vec<str>, idx: u32) -> str {
         .Some(v) => v.trim(),
         .None => "",
     }
+}
+
+/// First variant of a prompt line ("a | b | c" -> "a").
+priv fn first_variant(line: str) -> str {
+    let parts = line.split(" | ")
+    match parts.get_view(0) {
+        .Some(v) => v.trim(),
+        .None => "",
+    }
+}
+
+@overflow(wrap)
+priv fn mix32(x: u32) -> u32 {
+    let v = if x == 0 { 0x9e3779b9 } else { x }
+    v ^= v << 13
+    v ^= v >> 17
+    v ^= v << 5
+    v
 }
 
 priv fn push_escaped(mut b: std.bytes.Bytes, s: str) {
@@ -68,14 +106,63 @@ priv fn emit(mut out: [u8], s: [u8]) -> u32 {
 @export("ml_count")
 pub fn ml_count() -> u32 { COUNT }
 
-/// Writes "title\nprompt0\nprompt1\n..." into `out`; returns the full byte length.
+/// Writes "title\nprompt0\nprompt1\n..." with the default prompt of each blank.
 @export("ml_meta")
 pub fn ml_meta(idx: u32, mut out: [u8]) -> u32 {
     if idx >= COUNT { return 0 }
     let b = std.bytes.Bytes.new()
     b.push_str(title_of(idx))
     b.push_byte('\n')
-    b.push_str(prompts_of(idx))
+    let lines = prompts_of(idx).split("\n")
+    let i: u64 = 0
+    while i < lines.len() {
+        match lines.get_view(i) {
+            .Some(v) => {
+                let t = v.trim()
+                if t.len() > 0 {
+                    b.push_str(first_variant(t))
+                    b.push_byte('\n')
+                }
+            }
+            .None => {}
+        }
+        i += 1
+    }
+    emit(mut out, b)
+}
+
+/// Writes "title\nprompt0\n..." with a randomized prompt variant per blank, chosen by `seed`.
+@overflow(wrap)
+@export("ml_prompts")
+pub fn ml_prompts(idx: u32, seed: u32, mut out: [u8]) -> u32 {
+    if idx >= COUNT { return 0 }
+    let b = std.bytes.Bytes.new()
+    b.push_str(title_of(idx))
+    b.push_byte('\n')
+    let lines = prompts_of(idx).split("\n")
+    let i: u64 = 0
+    while i < lines.len() {
+        match lines.get_view(i) {
+            .Some(v) => {
+                let t = v.trim()
+                if t.len() > 0 {
+                    let parts = t.split(" | ")
+                    let n = parts.len()
+                    if n > 0 {
+                        let h = mix32(seed ^ (i.to_u32() * 2654435761) ^ (idx * 40503))
+                        let k = (h % n.to_u32()).to_u64()
+                        match parts.get_view(k) {
+                            .Some(p) => b.push_str(p.trim()),
+                            .None => {}
+                        }
+                    }
+                    b.push_byte('\n')
+                }
+            }
+            .None => {}
+        }
+        i += 1
+    }
     emit(mut out, b)
 }
 
@@ -113,18 +200,13 @@ pub fn ml_fill(idx: u32, inputs: [u8], mut out: [u8], html: u32) -> u32 {
 }
 
 /// Small deterministic picker: maps a seed to a story index.
-@overflow(wrap)
 @export("ml_pick")
 pub fn ml_pick(seed: u32) -> u32 {
-    let x = if seed == 0 { 0x9e3779b9 } else { seed }
-    x ^= x << 13
-    x ^= x >> 17
-    x ^= x << 5
-    (x * 2654435761) % COUNT
+    mix32(seed) % COUNT
 }
 
 test "count and metadata" {
-    assert ml_count() == 4
+    assert ml_count() == 10
     let out = Vec.filled<u8>(4096, 0)
     let n = ml_meta(0, mut out)
     let text = str_of(out.slice(0, n.to_u64()))
@@ -134,11 +216,12 @@ test "count and metadata" {
     assert lines[1].contains("phrase of angry surprise")
     assert lines[2].contains("lava-hot")
     assert lines[3].contains("cold food")
+    assert !text.contains(" | ")
 }
 
 test "every story asks for angry surprise, hot food and cold food phrases" {
     let out = Vec.filled<u8>(4096, 0)
-    for i in 0..4u32 {
+    for i in 0..10u32 {
         let n = ml_meta(i, mut out)
         let text = str_of(out.slice(0, n.to_u64()))
         let lines = text.split("\n")
@@ -148,7 +231,44 @@ test "every story asks for angry surprise, hot food and cold food phrases" {
         let cold = lines[3].contains("cold food")
         assert hot
         assert cold
+        assert !text.contains(" | ")
     }
+}
+
+test "prompts are randomized by seed and stay inside the variant pool" {
+    let out = Vec.filled<u8>(8192, 0)
+    let n = ml_prompts(4, 12345, mut out)
+    let a = str_of(out.slice(0, n.to_u64()))
+    let n2 = ml_prompts(4, 12345, mut out)
+    let b = str_of(out.slice(0, n2.to_u64()))
+    assert a == b
+    assert a.split("\n").len() == 12
+    assert !a.contains(" | ")
+    let m = ml_meta(4, mut out)
+    let meta = str_of(out.slice(0, m.to_u64()))
+    let meta_lines = meta.split("\n")
+    let prompt_lines = a.split("\n")
+    for j in 1..11u64 {
+        let pool = prompts_of(4).split("\n")
+        let full = line_at(pool, (j - 1).to_u32())
+        match prompt_lines.get_view(j) {
+            .Some(chosen) => assert full.contains(chosen),
+            .None => { assert false },
+        }
+        match meta_lines.get_view(j) {
+            .Some(default_line) => assert full.contains(default_line),
+            .None => { assert false },
+        }
+    }
+    // Across many seeds the engine should produce more than one prompt set.
+    let changed = false
+    for s in 1..20u32 {
+        let k = ml_prompts(4, s, mut out)
+        let p = str_of(out.slice(0, k.to_u64()))
+        if p != a { changed = true }
+    }
+    assert changed
+    assert ml_prompts(99, 1, mut out) == 0
 }
 
 test "fills a story and bolds each answer in html mode" {
@@ -190,7 +310,7 @@ test "missing answers become empty bold slots and bad index returns 0" {
 
 test "picker stays in range and is deterministic" {
     for s in 0..50u32 {
-        assert ml_pick(s) < 4
+        assert ml_pick(s) < 10
         assert ml_pick(s) == ml_pick(s)
     }
 }
