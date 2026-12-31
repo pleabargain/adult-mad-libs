@@ -1,13 +1,18 @@
 // Thin host for the Blood/WebAssembly Mad Libs engine (madlibs.wasm).
-// The engine owns the prompts, story templates, blank filling, HTML escaping and seeding.
-// This file owns the DOM, saving and sharing.
+// The engine owns the prompts, prompt variants, story templates, blank filling, HTML escaping and seeding.
+// This file owns the DOM, text size, saving and sharing.
 
 const SAVED_KEY = "adult-madlibs-saved-v1";
-const STORY_COUNT_FALLBACK = 4;
+const FONT_KEY = "adult-madlibs-fontsize-v1";
+const STORY_COUNT_FALLBACK = 10;
+const FONT_DEFAULT = 17;
+const FONT_MIN = 14;
+const FONT_MAX = 26;
 
 const els = {
   select: document.querySelector("#story-select"),
   surprise: document.querySelector("#surprise"),
+  reshuffle: document.querySelector("#reshuffle"),
   status: document.querySelector("#status"),
   form: document.querySelector("#prompt-form"),
   prompts: document.querySelector("#prompts"),
@@ -22,17 +27,22 @@ const els = {
   copy: document.querySelector("#copy"),
   shareX: document.querySelector("#share-x"),
   shareFb: document.querySelector("#share-fb"),
+  shareTelegram: document.querySelector("#share-telegram"),
   shareSms: document.querySelector("#share-sms"),
   shareNative: document.querySelector("#share-native"),
   shareStatus: document.querySelector("#share-status"),
   savedList: document.querySelector("#saved-list"),
   savedEmpty: document.querySelector("#saved-empty"),
   toast: document.querySelector("#toast"),
+  fontDown: document.querySelector("#font-down"),
+  fontUp: document.querySelector("#font-up"),
+  fontValue: document.querySelector("#font-value"),
 };
 
-let engine = null; // { count, meta(i), fill(i, answers, html), pick(seed) }
+let engine = null; // { count, meta(i), prompts(i, seed), fill(i, answers, html), pick(seed) }
 let stories = [];   // [{ title, prompts: [] }]
 let current = 0;
+let currentSeed = 0;
 let currentStory = null; // { index, title, html, plain, answers }
 
 function toast(message) {
@@ -40,6 +50,10 @@ function toast(message) {
   els.toast.classList.add("show");
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => els.toast.classList.remove("show"), 2200);
+}
+
+function randomSeed() {
+  return (Math.random() * 0xffffffff) >>> 0;
 }
 
 async function loadEngine() {
@@ -83,6 +97,7 @@ async function loadEngine() {
     count: w.ml_count() >>> 0,
     pick: (seed) => w.ml_pick(seed >>> 0) >>> 0,
     meta: (i) => readOut((p, c) => w.ml_meta(i, p, c)),
+    prompts: (i, seed) => readOut((p, c) => w.ml_prompts(i, seed >>> 0, p, c)),
     fill: (i, answers, html) =>
       readOut((p, c) =>
         withInput(answers.join("\n"), (ip, il) => w.ml_fill(i, ip, il, p, c, html ? 1 : 0))
@@ -108,11 +123,17 @@ function initStories() {
   els.generate.disabled = false;
 }
 
-function renderPrompts(index) {
+function renderPrompts(index, seed = randomSeed()) {
   current = index;
+  currentSeed = seed >>> 0;
   els.select.value = String(index);
+  const lines = engine.prompts(index, currentSeed).split("\n");
+  lines.shift();
+  const prompts = lines.filter((l) => l.trim() !== "");
+  stories[index].prompts = prompts;
+
   els.prompts.innerHTML = "";
-  stories[index].prompts.forEach((prompt, i) => {
+  prompts.forEach((prompt, i) => {
     const text = prompt.replace(/^Improv:\s*/i, "");
     const field = document.createElement("div");
     field.className = "field";
@@ -138,7 +159,7 @@ function renderPrompts(index) {
     field.append(label, input);
     els.prompts.append(field);
   });
-  els.status.textContent = `${stories[index].prompts.length} blanks. Say the first thing that comes to mind.`;
+  els.status.textContent = `${prompts.length} blanks. Say the first thing that comes to mind.`;
   els.status.classList.remove("error");
 }
 
@@ -167,9 +188,35 @@ function updateShareLinks() {
   const shortText = `${currentStory.title} — my Adult Mad Libs result. Make your own:`;
   els.shareX.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shortText)}&url=${encodeURIComponent(pageUrl)}`;
   els.shareFb.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(pageUrl)}&quote=${encodeURIComponent(shortText)}`;
+  els.shareTelegram.href = `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(shareText)}`;
   els.shareSms.href = `sms:?&body=${encodeURIComponent(`${shareText}\n\n${pageUrl}`)}`;
   els.shareNative.hidden = typeof navigator.share !== "function";
   els.shareX.dataset.text = shareText;
+}
+
+// ---- Text size ----
+let fontSize = FONT_DEFAULT;
+
+function applyFontSize(px, save) {
+  fontSize = Math.min(FONT_MAX, Math.max(FONT_MIN, Math.round(px)));
+  document.documentElement.style.fontSize = `${fontSize}px`;
+  els.fontValue.textContent = `${Math.round((fontSize / FONT_DEFAULT) * 100)}%`;
+  els.fontDown.disabled = fontSize <= FONT_MIN;
+  els.fontUp.disabled = fontSize >= FONT_MAX;
+  if (save) {
+    try { localStorage.setItem(FONT_KEY, String(fontSize)); } catch { /* storage blocked */ }
+  }
+}
+
+function initFontSize() {
+  let saved = FONT_DEFAULT;
+  try {
+    const raw = Number(localStorage.getItem(FONT_KEY));
+    if (Number.isFinite(raw) && raw >= FONT_MIN && raw <= FONT_MAX) saved = raw;
+  } catch { /* storage blocked */ }
+  applyFontSize(saved, false);
+  els.fontDown.addEventListener("click", () => applyFontSize(fontSize - 1, true));
+  els.fontUp.addEventListener("click", () => applyFontSize(fontSize + 1, true));
 }
 
 // ---- Speech ----
@@ -342,10 +389,18 @@ els.select.addEventListener("change", () => {
 
 els.surprise.addEventListener("click", () => {
   if (!engine) return;
-  const seed = (Math.random() * 0xffffffff) >>> 0;
-  renderPrompts(engine.pick(seed));
+  const seed = randomSeed();
+  renderPrompts(engine.pick(seed), seed);
   els.result.hidden = true;
   stopSpeaking();
+});
+
+els.reshuffle.addEventListener("click", () => {
+  if (!engine || !stories.length) return;
+  renderPrompts(current);
+  els.result.hidden = true;
+  stopSpeaking();
+  toast("New prompts");
 });
 
 els.speak.addEventListener("click", toggleSpeak);
@@ -376,6 +431,9 @@ els.shareX.addEventListener("click", () => {
 els.shareFb.addEventListener("click", () => {
   if (currentStory) toast("Opening Facebook…");
 });
+els.shareTelegram.addEventListener("click", () => {
+  if (currentStory) toast("Opening Telegram…");
+});
 els.shareSms.addEventListener("click", () => {
   if (currentStory) toast("Opening your messages app…");
 });
@@ -395,12 +453,14 @@ els.shareNative.addEventListener("click", async () => {
 
 // ---- Boot ----
 (async function boot() {
+  initFontSize();
   renderSaved();
   try {
     engine = await loadEngine();
     if (!engine.count) throw new Error("The engine reported no stories");
     initStories();
-    renderPrompts(Math.min(1, engine.count - 1));
+    const seed = randomSeed();
+    renderPrompts(engine.pick(seed), seed);
     els.status.textContent = "Ready. Pick a scene and fill the blanks.";
   } catch (err) {
     els.status.textContent = `Could not start the WebAssembly engine: ${err.message}`;
