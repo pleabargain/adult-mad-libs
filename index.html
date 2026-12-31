@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <title>Adults Only Mad Libs — Improv Edition</title>
   <meta name="description" content="An adult Mad Libs game with improv-situation prompts. Fill the blanks in WebAssembly, read it out loud, save it, or share it.">
   <link rel="stylesheet" href="style.css">
@@ -12,6 +13,12 @@
     <p class="kicker">Improv edition · 18+</p>
     <h1>Adults Only Mad Libs</h1>
     <p class="sub">Every blank is an improv situation. Say the first thing in your head. The <strong>bold</strong> bits are yours.</p>
+    <div class="text-size" role="group" aria-label="Text size">
+      <span class="text-size-label">Text size</span>
+      <button type="button" class="btn size-btn" id="font-down" aria-label="Smaller text">A−</button>
+      <output id="font-value" aria-live="polite">100%</output>
+      <button type="button" class="btn size-btn" id="font-up" aria-label="Larger text">A+</button>
+    </div>
   </header>
 
   <main>
@@ -20,6 +27,7 @@
         <label for="story-select">Pick a scene</label>
         <select id="story-select" disabled></select>
         <button id="surprise" type="button" class="btn ghost">Surprise me</button>
+        <button id="reshuffle" type="button" class="btn ghost" title="Get new prompts for this scene">New prompts</button>
       </div>
       <p class="status" id="status">Loading the WebAssembly engine…</p>
       <form id="prompt-form" autocomplete="off">
@@ -44,6 +52,7 @@
         <span class="share-label">Share:</span>
         <a class="btn share-btn" id="share-x" target="_blank" rel="noopener">X</a>
         <a class="btn share-btn" id="share-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="btn share-btn" id="share-telegram" target="_blank" rel="noopener">Telegram</a>
         <a class="btn share-btn" id="share-sms">Text it</a>
         <button type="button" class="btn share-btn" id="share-native" hidden>More…</button>
       </div>
